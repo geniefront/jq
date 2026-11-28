@@ -1,0 +1,13 @@
+{
+  "build": {
+    "number": 42
+  },
+  "service": {
+    "replicas": 2,
+    "ports": [
+      80
+    ],
+    "obsolete": null
+  },
+  "feature.enabled": false
+}

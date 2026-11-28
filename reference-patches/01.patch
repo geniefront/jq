@@ -1,0 +1,55 @@
+diff --git a/src/builtin.jq b/src/builtin.jq
+index 13006bf98ec292d6f79372ef82bfeadd4063f740..709cdce1081f33904061d1c96af7b37294ed1d04 100644
+--- a/src/builtin.jq
++++ b/src/builtin.jq
+@@ -242,3 +242,22 @@ def JOIN($idx; stream; idx_expr; join_expr):
+   stream | [., $idx[idx_expr]] | join_expr;
+ def IN(s): any(s == .; .);
+ def IN(src; s): any(src == s; .);
++
++def _keys_from($before; $after):
++  (($before | keys) + ($after | keys) | unique[]);
++
++def _object_changes($before; $after):
++  _keys_from($before; $after) as $key
++  | if ($before | has($key) | not) then
++      {op: "add", path: [$key], after: $after[$key]}
++    elif ($after | has($key) | not) then
++      {op: "remove", path: [$key], before: $before[$key]}
++    elif $before[$key] != $after[$key] then
++      {op: "replace", path: [$key], before: $before[$key], after: $after[$key]}
++    else empty end;
++
++def object_changes($before):
++  . as $after
++  | if ($before | type) == "object" and ($after | type) == "object" then
++      [_object_changes($before; $after)]
++    else error("object_changes requires two objects") end;
+diff --git a/tests/jq.test b/tests/jq.test
+index 929c7217999f392d1ac536a39bc2c81456e2e6db..2f7676e86bb46819dcd57d2f7840b5adbb6143b7 100644
+--- a/tests/jq.test
++++ b/tests/jq.test
+@@ -2612,6 +2612,23 @@ try (reduce range(10001) as $_ ({}; {a: .}) as $x | $x * $x) catch .
+ null
+ "Object merge too deep"
+ 
++# object_changes: stable paths and distinct absent and null values
++object_changes({"z":null,"a":1,"m":true})
++{"b":null,"a":2,"m":true}
++[{"op":"replace","path":["a"],"before":1,"after":2},{"op":"add","path":["b"],"after":null},{"op":"remove","path":["z"],"before":null}]
++
++object_changes({"nested":{"x":1}})
++{"nested":{"x":2}}
++[{"op":"replace","path":["nested"],"before":{"x":1},"after":{"x":2}}]
++
++object_changes({})
++{}
++[]
++
++try object_changes([]) catch .
++{}
++"object_changes requires two objects"
++
+ # regression test for deep structural equality recursion
+ try ((reduce range(10001) as $_ ([]; [.])) as $x | (reduce range(10001) as $_ ([]; [.])) as $y | $x == $y) catch .
+ null

@@ -1,0 +1,38 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "jq: rebuild and run native tests",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        ".workshop/sync-build.sh"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "jq: verify release policy",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        ".workshop/verify-release.sh"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "jq: rebuild, test and verify release policy",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "jq: rebuild and run native tests",
+        "jq: verify release policy"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
