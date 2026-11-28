@@ -232,4 +232,20 @@ def JOIN($idx; stream; idx_expr):
 def JOIN($idx; stream; idx_expr; join_expr):
   stream | [., $idx[idx_expr]] | join_expr;
 def IN(s): any(s == .; .);
+def _keys_from($before; $after):
+  (($before | keys) + ($after | keys) | unique[]);
+def _object_changes($before; $after):
+  _keys_from($before; $after) as $key
+  | if ($before | has($key) | not) then
+      {op: "add", path: [$key], after: $after[$key]}
+    elif($after | has($key) | not) then
+      {op: "remove", path: [$key], before: $before[$key]}
+    elif $before[$key] != $after[$key] then
+      {op: "replace", path: [$key], before: $before[$key], after: $after[$key]}
+    else empty end;
+def object_changes($before):
+  .  as $after
+  | if ($before | type) == "object" and ($after | type) == "object" then
+      [_object_changes($before; $after)]
+    else error("object_changes requires two objects") end;
 def IN(src; s): any(src == s; .);
