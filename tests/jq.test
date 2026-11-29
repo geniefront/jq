@@ -2873,6 +2873,24 @@ try (reduce range(10001) as $_ ({}; {a: .}) as $x | $x * $x) catch .
 null
 "Object merge too deep"
 
+# object_changes: stable paths and distinct absent and null values
+object_changes({"z":null,"a":1,"m":true})
+{"b":null,"a":2,"m":true}
+[{"op":"replace","path":["a"],"before":1,"after":2},{"op":"add","path":["b"],"after":null},{"op":"remove","path":["z"],"before":null}]
+
+object_changes({"nested":{"x":1}})
+{"nested":{"x":2}}
+[{"op":"replace","path":["nested"],"before":{"x":1},"after":{"x":2}}]
+
+object_changes({})
+{}
+[]
+
+try object_changes([]) catch .
+{}
+"object_changes requires two objects"
+
+
 # regression test for deep structural equality recursion
 try ((reduce range(10001) as $_ ([]; [.])) as $x | (reduce range(10001) as $_ ([]; [.])) as $y | $x == $y) catch .
 null
