@@ -248,4 +248,35 @@ def object_changes($before):
   | if ($before | type) == "object" and ($after | type) == "object" then
       [_object_changes($before; $after)]
     else error("object_changes requires two objects") end;
+
+def _ignored_change_path($path; $ignored):
+  any($ignored[]; . as $prefix | $path[:($prefix | length)] == $prefix);
+
+def _json_changes($path; $before; $after; $ignored):
+  if _ignored_change_path($path; $ignored) or $before == $after then
+    empty
+  elif ($before | type) == "object" and ($after | type) == "object" then
+    _keys_from($before; $after) as $key
+    | ($path + [$key]) as $child
+    | if _ignored_change_path($child; $ignored) then empty
+      elif ($before | has($key) | not) then
+        {op: "add", path: $child, after: $after[$key]}
+      elif ($after | has($key) | not) then
+        {op: "remove", path: $child, before: $before[$key]}
+      elif ($after | has ($key) | not) then
+        {op: "remove", path: $child, before: $before[$key]}
+      else _json_changes($child; $before[$key]; $after[$key]; $ignored)
+      end
+  else
+    {op: "replace", path: $path, before: $before, after: $after}
+  end;
+
+def json_changes($before; $ignored):
+  if ($ignored | type) != "array"
+      or any($ignored[]; type != "array" or any(.[]; type != "string")) then
+    error("json_changes ignore paths must be arrays of object keys")
+  else
+    . as $after | [_json_changes([]; $before; $after; $ignored)]
+end;
+
 def IN(src; s): any(src == s; .);

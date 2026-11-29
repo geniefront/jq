@@ -2890,6 +2890,34 @@ try object_changes([]) catch .
 {}
 "object_changes requires two objects"
 
+# json_changes compares matched objects recursively and arrays atomically
+json_changes({"meta":{"rev":1},"metadata":{"state":"draft"},"service":{"ports":[80],"x":null}}; [["meta"]])
+{"meta":{"rev":2},"metadata":{"state":"live"},"service":{"ports":[443],"y":null}}
+[{"op":"replace","path":["metadata","state"],"before":"draft","after":"live"},{"op":"replace","path":["service","ports"],"before":[80],"after":[443]},{"op":"remove","path":["service","x"],"before":null},{"op":"add","path":["service","y"],"after":null}]
+
+json_changes({"a.b":{"x":1}};[["a","b"]])
+{"a.b":{"x":2}}
+[{"op":"replace","path":["a.b","x"],"before":1,"after":2}]
+
+json_changes({"a":1}; [["a"],["b"]])
+{"b":2}
+[]
+
+json_changes(1; [])
+null
+[{"op":"replace","path":[],"before":1,"after":null}]
+
+json_changes(1; [[]])
+null
+[]
+
+try json_changes({}; [["arr",0]]) catch .
+{}
+"json_changes ignore paths must be arrays of object keys"
+
+try json_changes({}; null) catch .
+{}
+"json_changes ignore paths must be arrays of object keys"
 
 # regression test for deep structural equality recursion
 try ((reduce range(10001) as $_ ([]; [.])) as $x | (reduce range(10001) as $_ ([]; [.])) as $y | $x == $y) catch .
